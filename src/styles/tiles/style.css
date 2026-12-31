@@ -38,7 +38,7 @@ h1 { font-weight: 800; letter-spacing: -.03em; }
   width: 3.1rem; height: 3.1rem; border-radius: .9rem; font-weight: 800; text-shadow: none;
   box-shadow: 0 5px 0 var(--hue, var(--k0)), 0 0 0 3px var(--ink), 0 0 26px var(--hue, var(--k0));
 }
-#slots button.slot { background: var(--fill); color: var(--fg); border: var(--bw) solid var(--line); box-shadow: 0 4px 0 var(--hue, var(--k0)); }
+.slots button.slot { background: var(--fill); color: var(--fg); border: var(--bw) solid var(--line); box-shadow: 0 4px 0 var(--hue, var(--k0)); }
 #field { -webkit-mask-image: none; mask-image: none; }
 @media (max-width: 899.98px) {
   header { position: absolute; top: 0; left: 0; right: 0; }

@@ -25,7 +25,7 @@ h1::after { content: ""; display: block; width: 8rem; height: .6rem; background:
 .meta { text-transform: uppercase; letter-spacing: .14em; }
 .name { color: var(--red); text-transform: uppercase; }
 .play { background: var(--red); color: #fff; }
-#slots button.slot { color: #141414; }
+.slots button.slot { color: #141414; }
 #shelf button { border-radius: 0; }
 #field { -webkit-mask-image: none; mask-image: none; }
 .ch { font: 700 1.9rem/1 var(--display); color: var(--ink); -webkit-text-stroke: 5px var(--paper); paint-order: stroke fill; text-shadow: none; }
@@ -36,4 +36,6 @@ h1::after { content: ""; display: block; width: 8rem; height: .6rem; background:
 #decor-field .b { fill: var(--blue); }
 #decor-field .r { fill: var(--red); }
 #decor-field .k { fill: var(--ink); }
+.game { padding: .5rem 0; }
+.game + .game { margin-top: 0; } /* the rule line separates them */
 @media (min-width: 900px) { h1 { font-size: clamp(2.6rem, 4.4vw, 4rem); } }

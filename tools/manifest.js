@@ -1,4 +1,4 @@
-// Reads and validates portal.config.json (and its consistency with wrangler.toml).
+// Reads and validates portal.config.json, and derives the Wrangler config from it.
 // Build and test only: the config never ships. Messages name slugs and fields, never letters.
 import { readFileSync } from 'node:fs';
 import { accepted } from './seal.js';
@@ -6,7 +6,7 @@ import { accepted } from './seal.js';
 const root = new URL('../', import.meta.url);
 export const CONFIG = new URL('portal.config.json', root);
 export const MAX_ACCEPTED = 400;
-const GAME_KEYS = ['slug', 'enabled', 'name', 'worker', 'accent', 'alias', 'blurb', 'hint'];
+const GAME_KEYS = ['slug', 'enabled', 'soon', 'name', 'worker', 'accent', 'alias', 'blurb', 'hint'];
 
 /** Contrast ratio of a #rrggbb colour against white (the text on tiles and buttons). */
 export function contrastOnWhite(hex) {
@@ -19,18 +19,24 @@ export function contrastOnWhite(hex) {
 export const binding = (slug) => `GAME_${slug.toUpperCase().replaceAll('-', '_')}`;
 /** The games the portal shows; a game is on unless it says `"enabled": false`. */
 export const active = (games) => games.filter((g) => g.enabled !== false);
+/** The games with a Worker behind `/<slug>/`: all but those with `"soon": true`. */
+export const routed = (games) => games.filter((g) => !g.soon);
 
 function checkGame(g, errors) {
   const at = `game "${g.slug}"`;
   for (const k of Object.keys(g)) if (!GAME_KEYS.includes(k)) errors.push(`${at}: unknown key "${k}"`);
   if (!/^[a-z0-9-]+$/.test(g.slug ?? '')) errors.push(`${at}: slug must match [a-z0-9-]+`);
-  if (g.enabled !== undefined && typeof g.enabled !== 'boolean') errors.push(`${at}: enabled must be true or false`);
+  for (const k of ['enabled', 'soon']) {
+    if (g[k] !== undefined && typeof g[k] !== 'boolean') errors.push(`${at}: ${k} must be true or false`);
+  }
   if (!/^[a-z]{2,12}$/.test(g.name ?? '')) errors.push(`${at}: name must be 2-12 letters a-z`);
   if (g.accent !== undefined) {
     if (!/^#[0-9a-f]{6}$/i.test(g.accent)) errors.push(`${at}: accent must be #rrggbb`);
     else if (contrastOnWhite(g.accent) < 4.5) errors.push(`${at}: accent needs contrast 4.5 with white text`);
   }
-  if (!g.worker) errors.push(`${at}: worker (the game's Worker name) is missing`);
+  if (!g.worker && !g.soon) {
+    errors.push(`${at}: worker (the game's Worker name) is missing (or set "soon": true)`);
+  }
   for (const field of ['blurb', 'hint']) {
     for (const lang of ['en', 'zh']) {
       const text = g[field]?.[lang];
@@ -109,18 +115,24 @@ export function loadConfig(file = CONFIG) {
   return cfg;
 }
 
-/** Every game needs its service binding and both of its paths in run_worker_first. */
-export function checkWrangler(games, toml) {
-  const errors = [];
-  const blocks = toml.split('[[services]]').slice(1).map((b) => b.split(/\n\[/)[0]);
-  const first = /run_worker_first\s*=\s*\[([^\]]*)\]/.exec(toml)?.[1] ?? '';
-  for (const g of games) {
-    const ok = blocks.some(
-      (b) => b.includes(`binding = "${binding(g.slug)}"`) && b.includes(`service = "${g.worker}"`));
-    if (!ok) errors.push(`wrangler.toml: no [[services]] ${binding(g.slug)} -> ${g.worker}`);
-    for (const p of [`/${g.slug}`, `/${g.slug}/*`]) {
-      if (!first.includes(`"${p}"`)) errors.push(`wrangler.toml: run_worker_first lacks "${p}"`);
-    }
-  }
-  return errors;
+/**
+ * The Wrangler config, written as wrangler.json by the build: one service binding and two router
+ * paths per routed game, so a new game is a config entry only. The custom domain is attached once
+ * in the dashboard (Worker -> Settings -> Domains & Routes): no `routes`, no zone permission.
+ */
+export function wranglerConfig(games, out = 'dist') {
+  const live = routed(games);
+  return {
+    name: 'play-portal',
+    main: 'src/worker.js',
+    compatibility_date: '2026-10-01',
+    workers_dev: false,
+    preview_urls: false,
+    assets: {
+      directory: out,
+      binding: 'ASSETS',
+      run_worker_first: live.length ? live.flatMap((g) => [`/${g.slug}`, `/${g.slug}/*`]) : false,
+    },
+    services: live.map((g) => ({ binding: binding(g.slug), service: g.worker })),
+  };
 }

@@ -96,16 +96,16 @@ h1 .w2 { display: block; }
 }
 .play:hover { transform: skewX(-8deg) translateY(-2px); }
 .fit { font-family: var(--mono); }
-#slots .slot {
+.slots .slot {
   border: 1px solid var(--line-strong); border-bottom-width: 3px;
   background: rgba(255, 255, 255, .04);
   font: 700 1.15rem var(--mono); text-transform: uppercase;
 }
-#slots button.slot {
+.slots button.slot {
   border-color: var(--tile); color: var(--tile); background: var(--tilebg);
   text-shadow: 0 0 .6em currentColor; box-shadow: 0 0 14px -4px var(--tile);
 }
-#slots span.slot:first-of-type::after {
+.picked .slots span.slot:first-of-type::after, #dock .slots span.slot:first-of-type::after {
   content: ""; width: 45%; height: 3px; background: var(--cyan);
   animation: arcade-blink 1s steps(2) infinite;
 }
@@ -209,7 +209,7 @@ h1 .w2 { display: block; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .line, #decor-field .floor::before, #decor-field .stars, #slots span.slot:first-of-type::after {
+  .line, #decor-field .floor::before, #decor-field .stars, .picked .slots span.slot:first-of-type::after, #dock .slots span.slot:first-of-type::after {
     animation: none;
   }
 }

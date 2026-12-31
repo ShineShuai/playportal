@@ -30,7 +30,7 @@ h1 { font-weight: 700; letter-spacing: -.01em; }
 .blurb { font-family: var(--display); }
 .play { background: var(--yellow); color: #14131a; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 .langs { box-shadow: 3px 3px 0 var(--ink); }
-#slots button.slot { color: #14131a; }
+.slots button.slot { color: #14131a; }
 #field { background: var(--sky); border: 3px solid var(--ink); border-radius: 1.75rem; box-shadow: 8px 8px 0 var(--ink); -webkit-mask-image: none; mask-image: none; }
 .ch { font: 700 1.9rem/1 var(--display); color: var(--hue, var(--k0)); -webkit-text-stroke: 2.5px var(--ink); paint-order: stroke fill; text-shadow: 2px 2px 0 var(--ink); }
 .pick { text-shadow: none; }
@@ -42,6 +42,8 @@ h1 { font-weight: 700; letter-spacing: -.01em; }
 #decor-field .sun { right: 6%; top: 5%; width: 22%; }
 #decor-field .cloud { left: 6%; top: 8%; width: 24%; }
 #decor-field .star { right: 8%; bottom: 6%; width: 11%; }
+.game { padding: .5rem 0; }
+.game + .game { margin-top: 0; } /* the rule line separates them */
 @media (min-width: 900px) {
   .strip { min-height: 5rem; }
   .strip .cell { width: 5rem; height: 5rem; font-size: 1.9rem; }

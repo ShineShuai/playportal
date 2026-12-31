@@ -15,20 +15,18 @@ export function accepted(name, alias = {}) {
   return sets;
 }
 
-/** What drifts over the page: every letter and every alias as often as it can be needed. */
+/** What drifts over the page: every letter and alias as often as the neediest single game can use
+ *  it (a guess field spells one name, so games share the supply), plus the decoys. */
 export function poolOf(games, decoys = '') {
-  const pool = [];
+  const need = new Map();
   for (const { name, alias = {} } of games) {
-    const count = {};
+    const count = new Map();
     for (const ch of name) {
-      count[ch] = (count[ch] ?? 0) + 1;
-      pool.push(ch);
+      for (const t of [ch, ...(alias[ch] ?? [])]) count.set(t, (count.get(t) ?? 0) + 1);
     }
-    for (const [ch, list] of Object.entries(alias)) {
-      for (const t of list) pool.push(...Array(count[ch] ?? 1).fill(t));
-    }
+    for (const [t, n] of count) need.set(t, Math.max(n, need.get(t) ?? 0));
   }
-  return [...pool, ...decoys];
+  return [...[...need].flatMap(([t, n]) => Array(n).fill(t)), ...decoys];
 }
 
 function shuffled(items) { // fixed seed: the same build gives the same page
@@ -64,17 +62,21 @@ export function subsets(sets) {
 export async function buildData(games, cardId, decoys = '') {
   const seals = {};
   await Promise.all(games.flatMap((g) => [...accepted(g.name, g.alias)].map(async (k) => {
-    const [id, ct] = await seal(k, { i: cardId(g.slug), n: g.name, u: `/${g.slug}/` });
+    const u = g.soon ? undefined : `/${g.slug}/`; // JSON drops it: no link sealed
+    const [id, ct] = await seal(k, { i: cardId(g.slug), n: g.name, u });
     seals[id] = ct;
   })));
-  const all = new Set(games.flatMap((g) => [...subsets(accepted(g.name, g.alias))]));
-  const tags = [...new Set(await Promise.all([...all].map(tag)))].sort();
-  if (tags.length > MAX_TAGS) throw new Error(`hint table has ${tags.length} tags (max ${MAX_TAGS}): shorten names or aliases`);
+  // one hint table per card: "N of M fit" speaks about that game's name only
+  const tables = await Promise.all(games.map(async (g) => {
+    const hashes = await Promise.all([...subsets(accepted(g.name, g.alias))].map(tag));
+    return [cardId(g.slug), [...new Set(hashes)].sort()];
+  }));
+  const total = tables.reduce((n, [, t]) => n + t.length, 0);
+  if (total > MAX_TAGS) throw new Error(`hint tables have ${total} tags (max ${MAX_TAGS}): shorten names or aliases`);
   return {
-    lens: [...new Set(games.map((g) => g.name.length))].sort((a, b) => a - b),
     pool: encode(shuffled(poolOf(games, decoys))),
     seals,
-    tags: b64(Buffer.from(tags.join(''), 'hex')),
+    tags: Object.fromEntries(tables.map(([i, t]) => [i, b64(Buffer.from(t.join(''), 'hex'))])),
     clues: Object.fromEntries(games.map((g) => [cardId(g.slug), encode(g.hint)])),
   };
 }

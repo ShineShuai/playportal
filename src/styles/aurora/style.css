@@ -79,18 +79,18 @@ h1 .w2 { display: block; }
 }
 .bar { border-color: var(--rim); box-shadow: var(--shadow), inset 0 1px 0 var(--rim); }
 .tools { margin: 0; padding-top: 1rem; }
-#slots .slot {
+.slots .slot {
   border: 1px solid var(--rim); background: rgba(255, 255, 255, .22);
   box-shadow: inset 0 2px 6px rgba(26, 20, 70, .12);
 }
-#slots button.slot {
+.slots button.slot {
   color: var(--bead-fg); border-color: var(--rim);
   background: radial-gradient(circle at 30% 24%, #fff 0%, rgba(255, 255, 255, .4) 30%,
     color-mix(in srgb, var(--hue, var(--tile)) 45%, transparent) 100%);
   box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--hue, var(--tile)) 85%, transparent);
 }
-:root[data-theme="dark"] #slots .slot { background: rgba(255, 255, 255, .06); box-shadow: none; }
-:root[data-theme="dark"] #slots button.slot {
+:root[data-theme="dark"] .slots .slot { background: rgba(255, 255, 255, .06); box-shadow: none; }
+:root[data-theme="dark"] .slots button.slot {
   background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .5) 0%,
     color-mix(in srgb, var(--hue, var(--tile)) 55%, transparent) 55%,
     color-mix(in srgb, var(--hue, var(--tile)) 28%, transparent) 100%);

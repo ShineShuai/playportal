@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildData } from './seal.js';
-import { active, loadConfig } from './manifest.js';
+import { active, loadConfig, wranglerConfig } from './manifest.js';
 import { loadStyles, registry, selectStyles, templates } from './styles.js';
 
 const BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -37,10 +37,19 @@ export async function build(out = 'dist', sha = process.env.GITHUB_SHA ?? 'dev',
   const data = { ...(await buildData(games, cardId, config.puzzle.decoys)), rev: config.puzzle.revision };
   const teasers = games.map((g) => {
     const n = g.name.length;
-    return `<li class="game" data-id="${cardId(g.slug)}" data-accent="${g.accent ?? '#3b68ee'}">
-        <p class="blurb">${bi(g.blurb)}</p>
+    const id = cardId(g.slug);
+    return `<li class="game" data-id="${id}" data-len="${n}" data-accent="${g.accent ?? '#3b68ee'}">
+        <p class="blurb" id="g-${id}">${bi(g.blurb)}</p>
         <p class="meta"><span lang="en">${n} letters</span><span lang="zh">${n} 个字符</span></p>
+        <div class="guess" hidden>
+          <div class="row">
+            <div class="slots" role="group" tabindex="0" aria-labelledby="g-${id}"></div>
+            <button type="button" class="clear" hidden>${bi({ en: 'Clear', zh: '清空' })}</button>
+          </div>
+          <p class="fit" hidden></p>
+        </div>
         <p class="hint" hidden></p>
+        <p class="soon" hidden><span lang="en">Coming soon</span><span lang="zh">即将上线</span></p>
         <a class="play" hidden><span lang="en">Play</span><span lang="zh">开始玩</span></a>
       </li>`;
   }).join('\n      ');
@@ -82,6 +91,10 @@ export async function build(out = 'dist', sha = process.env.GITHUB_SHA ?? 'dev',
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { games, data, styles } = await build(process.argv[2]);
+  const config = loadConfig();
+  const out = process.argv[2] ?? 'dist';
+  const { games, data, styles } = await build(out, undefined, config);
+  await writeFile(new URL('../wrangler.json', import.meta.url), // what `wrangler deploy` reads
+    `${JSON.stringify(wranglerConfig(config.games, out), null, 2)}\n`);
   console.log(`Built ${games.length} game(s), ${Object.keys(data.seals).length} sealed links, ${styles.length} style(s)`);
 }
