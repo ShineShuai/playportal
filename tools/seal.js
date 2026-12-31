@@ -64,7 +64,8 @@ export function subsets(sets) {
 export async function buildData(games, cardId, decoys = '') {
   const seals = {};
   await Promise.all(games.flatMap((g) => [...accepted(g.name, g.alias)].map(async (k) => {
-    const [id, ct] = await seal(k, { i: cardId(g.slug), n: g.name, u: `/${g.slug}/` });
+    const u = g.soon ? undefined : `/${g.slug}/`; // JSON drops it: no link sealed
+    const [id, ct] = await seal(k, { i: cardId(g.slug), n: g.name, u });
     seals[id] = ct;
   })));
   const all = new Set(games.flatMap((g) => [...subsets(accepted(g.name, g.alias))]));

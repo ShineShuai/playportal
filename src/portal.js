@@ -11,11 +11,11 @@ const SPEED = [26, 42];      // px/s a letter rises
 const DENSITY = 28000;       // px² of sky per letter on screen
 const TEXT = {
   en: {
-    unlocked: 'Unlocked: {n}', take: 'collect', drop: 'remove', full: 'The row is full: remove a letter first.',
+    unlocked: 'Unlocked: {n}', soon: 'Unlocked: {n}. Coming soon.', take: 'collect', drop: 'remove', full: 'The row is full: remove a letter first.',
     fit: '{k} of {n} letters fit · {m} to swap',
   },
   zh: {
-    unlocked: '已解锁：{n}', take: '收集', drop: '移除', full: '格子已满：请先移除一个字符。',
+    unlocked: '已解锁：{n}', soon: '已解锁：{n}，即将上线。', take: '收集', drop: '移除', full: '格子已满：请先移除一个字符。',
     fit: '{n} 个中 {k} 个正确 · 需换 {m} 个',
   },
 };
@@ -172,9 +172,9 @@ function revealHints() { // the text clue is encoded in the page and decoded onl
   }
 }
 
-function reveal({ i, n, u }, fresh) {
+function reveal({ i, n, u }, fresh) { // no u: the name is found, the game is coming soon
   const li = $(`.game[data-id="${i}"]`);
-  if (!li || !/^\/[a-z0-9-]+\/$/.test(u)) return;
+  if (!li || (u !== undefined && !/^\/[a-z0-9-]+\/$/.test(u))) return;
   li.classList.add('open');
   li.classList.toggle('fresh', fresh);
   const name = document.createElement('strong');
@@ -183,17 +183,20 @@ function reveal({ i, n, u }, fresh) {
   $('.meta', li).replaceChildren(name);
   $('.hint', li).hidden = true;
   const link = $('.play', li);
-  link.href = u;
-  link.hidden = false;
+  if (u) link.href = u;
+  link.hidden = !u;
+  $('.soon', li).hidden = !!u;
   document.querySelectorAll('.found').forEach((f) => { f.textContent = document.querySelectorAll('.game.open').length; });
-  if (fresh) link.focus();
+  if (!fresh) return;
+  if (u) link.focus();
+  else li.scrollIntoView({ block: 'nearest' });
 }
 
 function unlock(hit) {
   unlocked[hit.i] = hit;
   store.set(UNLOCKED, unlocked);
   reveal(hit, true);
-  say(tx('unlocked', { n: hit.n }));
+  say(tx(hit.u ? 'unlocked' : 'soon', { n: hit.n }));
 }
 
 // ---- drifting letters -------------------------------------------------------------------
@@ -275,7 +278,12 @@ function drawShelf() { // the same letters without motion: one button each, unli
 
 // ---- start ------------------------------------------------------------------------------
 document.querySelectorAll('.game').forEach((li) => li.style.setProperty('--accent', li.dataset.accent));
-for (const hit of Object.values(unlocked)) reveal(hit, false);
+// A saved door is drawn at once, then re-read from this build's seals (a name always opens its
+// own game): a game that was coming soon may be live now.
+for (const saved of Object.values(unlocked)) {
+  reveal(saved, false);
+  open(key(saved.n), data.seals).then((now) => now && reveal(now, false));
+}
 $('#bar').hidden = false;
 $('#tools').hidden = false;
 drawTray();

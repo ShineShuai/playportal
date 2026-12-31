@@ -234,6 +234,10 @@ test('config validation: mistakes are reported, without letters; a disabled game
   }
   assert.match(check({ ...base, styles: { enabled: { a: 'yes' } } }), /styles\.enabled\.a/);
   assert.match(check({ ...base, games: [{ ...zigzag, hints: {} }] }), /unknown key "hints"/);
+  const xyz = (extra) => ({ ...base, games: [zigzag, game('xyz', { worker: undefined, ...extra })] });
+  assert.equal(check(xyz({ soon: true })), '');
+  assert.match(check(xyz({})), /worker .* is missing/);
+  assert.match(check(xyz({ soon: 'yes' })), /soon must be true or false/);
   assert.match(check({ ...base, games: [{ ...zigzag, enabled: false }] }), /at least one game/);
   const twin = { ...game('other'), name: 'zigzag' };
   const msg = check({ ...base, games: [zigzag, twin] });
@@ -284,6 +288,18 @@ test('a disabled game ships nothing: no door, seal, letter, hint or length', asy
   assert.deepEqual([...decode(res.data.pool)].sort(), ['a', 'b', 'c']);
   assert.equal(Object.keys(res.data.clues).length, 1);
   assert.ok(!html.includes('Hidden'));
+});
+
+test('a coming-soon game: a door like any other, but no link and no route', async () => {
+  const soon = game('xyz', { soon: true, worker: undefined });
+  const dir = tmp('soon');
+  const res = await build(dir, 'test', { ...cheap, games: [game('abc'), soon] });
+  assert.equal((await open('abc', res.data.seals)).u, '/abc/');
+  assert.deepEqual(Object.keys(await open('xyz', res.data.seals)).sort(), ['i', 'n']);
+  // view-source cannot tell which game is not ready: the cards differ by their id only
+  const cards = readFileSync(join(dir, 'index.html'), 'utf8').match(/<li class="game"[^]*?<\/li>/g);
+  assert.equal(new Set(cards.map((c) => c.replace(/data-id="\w+"/, ''))).size, 1);
+  assert.deepEqual(checkWrangler([soon], ''), []);
 });
 
 test('decoys come from the config', async () => {

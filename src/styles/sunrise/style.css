@@ -26,3 +26,5 @@ h1 { letter-spacing: -.03em; }
 #decor-field .ring { position: absolute; left: 50%; top: 92%; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--ring); }
 #decor-field .o1 { width: calc(var(--d) * .98); }
 #decor-field .sun { position: absolute; left: 50%; top: 92%; translate: -50% -50%; width: calc(var(--d) * .87); aspect-ratio: 1; border-radius: 50%; background: var(--sun); box-shadow: var(--sun-glow); }
+.game { padding: .5rem 0; }
+.game + .game { margin-top: 0; } /* the rule line separates them */

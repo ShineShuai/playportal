@@ -31,7 +31,8 @@ open the sealed links and the hash table; that is accepted. `/<slug>/` stays pub
 { "styles": { "enabled": { "arcade": true, "rebus": false } },
   "puzzle": { "decoys": "eorst8", "revision": 0 },
   "games": [{ "slug": "zigzag", "enabled": true, "name": "zigzag", "worker": "zigzag-site",
-              "accent": "#3b68ee", "alias": { "z": ["2"] }, "blurb": {...}, "hint": {...} }] }
+              "accent": "#3b68ee", "alias": { "z": ["2"] }, "blurb": {...}, "hint": {...} },
+            { "slug": "ant", "soon": true, "name": "antwar", "blurb": {...}, "hint": {...} }] }
 ```
 - `styles.enabled`: every folder of `src/styles/` must be listed, `true` ships it, `false` ships
   nothing of it (no CSS, decoration, registry entry or font). One style on = that style every day.
@@ -46,6 +47,9 @@ open the sealed links and the hash table; that is accepted. `/<slug>/` stays pub
 - `games[]`: `enabled: false` hides the game from the portal (no door, seal, letter or hint); its
   `/<slug>/` route stays, so `wrangler.toml` is unchanged. Unknown keys are errors. At least one
   game must be on. To change an answer edit `name`, `alias` and `hint`, and raise `puzzle.revision`.
+- `games[].soon: true`: the game is not ready. It has a door, blurb and hint like any other; once
+  solved, the card shows the name and "Coming soon" instead of the Play link. No link is sealed, no
+  `worker`, `wrangler.toml` entry or smoke check is needed. Needed: `slug`, `name`, `blurb`, `hint`.
 - The repo is public and so is the config in it. Production only keeps the answers out of
   view-source (see above). `npm test` fails when the config, a disabled game's letters or hint,
   or the config's file name show up in `dist/`. Error messages name slugs and fields, never letters.
@@ -107,11 +111,17 @@ Keep the dashboard on "JS Snippet installation": with automatic injection on, th
 twice (the smoke test wants exactly one tag). `npm run dev` never counts.
 
 ## Add a game
+Announce it (no game needed yet): add an entry with `"soon": true` to `games` in
+`portal.config.json` and push. No `revision` change: existing answers stay.
+The blurb and hint must not contain the name (tested).
+
+Go live:
 1. The game deploys as its own Worker with `workers_dev = false`, assets under `<slug>/`.
-2. `portal.config.json`: new entry in `games`. The blurb and hint must not contain the name (tested).
+2. `portal.config.json`: remove `soon`, add `worker` (and `accent` for the Play button).
 3. `wrangler.toml`: a `[[services]]` block (`binding = "GAME_<SLUG>"`, `service = <worker>`)
    and `"/<slug>"`, `"/<slug>/*"` in `run_worker_first`. `npm test` fails when they differ.
 4. Push to `main`: tests, deploy, smoke test (the game must answer 200 through the portal).
+   Players who solved it while it was coming soon get the Play link on their next visit.
 
 ## Develop
 `npm test` (Node 20 or 22). `npm run dev` builds and serves `dist/` with the page's headers on

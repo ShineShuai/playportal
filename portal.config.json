@@ -38,6 +38,20 @@
         "en": "A path that turns left, then right, then left again.",
         "zh": "一条左转、右转、再左转的路。"
       }
+    },
+    {
+      "slug": "ant",
+      "enabled": true,
+      "soon": true,
+      "name": "antwar",
+      "blurb": {
+        "en": "Tiny minds, big battles: command your swarm.",
+        "zh": "小小头脑，大大战场：指挥你的虫群。"
+      },
+      "hint": {
+        "en": "Six legs, marching off to battle.",
+        "zh": "六条腿的大军，开战了。"
+      }
     }
   ]
 }

@@ -41,6 +41,7 @@ export async function build(out = 'dist', sha = process.env.GITHUB_SHA ?? 'dev',
         <p class="blurb">${bi(g.blurb)}</p>
         <p class="meta"><span lang="en">${n} letters</span><span lang="zh">${n} 个字符</span></p>
         <p class="hint" hidden></p>
+        <p class="soon" hidden><span lang="en">Coming soon</span><span lang="zh">即将上线</span></p>
         <a class="play" hidden><span lang="en">Play</span><span lang="zh">开始玩</span></a>
       </li>`;
   }).join('\n      ');

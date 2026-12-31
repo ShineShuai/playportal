@@ -42,6 +42,8 @@ h1 { font-weight: 700; letter-spacing: -.01em; }
 #decor-field .sun { right: 6%; top: 5%; width: 22%; }
 #decor-field .cloud { left: 6%; top: 8%; width: 24%; }
 #decor-field .star { right: 8%; bottom: 6%; width: 11%; }
+.game { padding: .5rem 0; }
+.game + .game { margin-top: 0; } /* the rule line separates them */
 @media (min-width: 900px) {
   .strip { min-height: 5rem; }
   .strip .cell { width: 5rem; height: 5rem; font-size: 1.9rem; }

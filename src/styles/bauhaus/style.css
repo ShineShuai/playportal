@@ -36,4 +36,6 @@ h1::after { content: ""; display: block; width: 8rem; height: .6rem; background:
 #decor-field .b { fill: var(--blue); }
 #decor-field .r { fill: var(--red); }
 #decor-field .k { fill: var(--ink); }
+.game { padding: .5rem 0; }
+.game + .game { margin-top: 0; } /* the rule line separates them */
 @media (min-width: 900px) { h1 { font-size: clamp(2.6rem, 4.4vw, 4rem); } }
