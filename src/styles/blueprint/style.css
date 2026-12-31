@@ -95,11 +95,11 @@ h1 .w2 { display: block; }
 }
 .bar { border: 1.5px solid var(--line-strong); background: var(--glass); }
 .fit { font-family: var(--mono); }
-#slots .slot {
+.slots .slot {
   border: 1px dashed var(--line-strong); color: var(--ink); font: 500 1.1rem var(--mono);
   text-transform: uppercase;
 }
-#slots button.slot {
+.slots button.slot {
   border: 1.5px solid var(--star);
   color: var(--star);
   background: var(--tilebg);

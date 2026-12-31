@@ -63,13 +63,13 @@ h1 .w2 { color: var(--star); }
 .play:hover { transform: translateY(-2px) scale(1.05); }
 .play:active { transform: scale(.97); }
 .langs { background: var(--surface); box-shadow: var(--puff); }
-.icon, #pause, #know, #clear { background: var(--surface); }
-#clear { box-shadow: none; background: none; }
+.icon, #pause, #know, .clear { background: var(--surface); }
+.clear { box-shadow: none; background: none; }
 .bar { border: 0; }
 .tools { margin: 0; }
-#slots .slot { border: 0; background: rgba(120, 60, 50, .06); box-shadow: var(--well); }
-:root[data-theme="dark"] #slots span.slot { background: rgba(0, 0, 0, .18); }
-#slots button.slot {
+.slots .slot { border: 0; background: rgba(120, 60, 50, .06); box-shadow: var(--well); }
+:root[data-theme="dark"] .slots span.slot { background: rgba(0, 0, 0, .18); }
+.slots button.slot {
   color: var(--glyph); font-family: var(--display); font-weight: 600;
   background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--hue, var(--k0)) 55%,
       #fff),

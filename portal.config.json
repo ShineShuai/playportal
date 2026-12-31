@@ -43,14 +43,14 @@
       "slug": "ant",
       "enabled": true,
       "soon": true,
-      "name": "antwar",
+      "name": "ant",
       "blurb": {
         "en": "Tiny minds, big battles: command your swarm.",
         "zh": "小小头脑，大大战场：指挥你的虫群。"
       },
       "hint": {
-        "en": "Six legs, marching off to battle.",
-        "zh": "六条腿的大军，开战了。"
+        "en": "Six legs, and first at every picnic.",
+        "zh": "六条腿，野餐总是第一个到。"
       }
     }
   ]

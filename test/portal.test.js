@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { decode, fitOf, key, open, seal, tagSet, unlockedKey } from '../src/match.js';
 import { build } from '../tools/build.js';
-import { active, binding, checkWrangler, contrastOnWhite, loadConfig } from '../tools/manifest.js';
+import { active, binding, contrastOnWhite, loadConfig, wranglerConfig } from '../tools/manifest.js';
 import { accepted, poolOf } from '../tools/seal.js';
 import { loadStyles, registry, scope, selectStyles, templates } from '../tools/styles.js';
 
@@ -14,7 +14,6 @@ const game = (name, extra = {}) => ({
   slug: name, name, worker: `${name}-site`, blurb: { en: 'A blurb.', zh: '说明。' }, hint: { en: 'A hint.', zh: '提示。' }, ...extra,
 });
 const zigzag = game('zigzag', { alias: { z: ['2'], i: ['1'], g: ['9'], a: ['2', '0'] } });
-const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
 const tmp = (name) => mkdtempSync(join(tmpdir(), `${name}-`));
 const config = loadConfig(); // the real one
 const out = tmp('play');
@@ -49,7 +48,7 @@ test('zigzag accepts the plain name and the digit forms', () => {
 test('keys ignore order and case', () => assert.equal(key('ZiG'), key('gZi')));
 
 test('the hint table gives the same count as a maximum matching', async () => {
-  const tags = tagSet(fx.data.tags);
+  const tags = tagSet(Object.values(fx.data.tags)[0]);
   const alphabet = [...'zigzag2190eorst8qx'];
   let seed = 12345;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -75,18 +74,20 @@ test('the pool is a shuffled bag with every needed token; clues decode', () => {
   assert.deepEqual(decode(Object.values(fx.data.clues)[0]), fx.games[0].hint);
 });
 
-test('portal.config.json is valid and wrangler.toml matches it', async () => {
-  assert.deepEqual(checkWrangler(config.games, toml), []);
+test('portal.config.json is valid and lists every style', async () => {
   assert.deepEqual(Object.keys(config.styles.enabled).sort(), (await loadStyles()).map((x) => x.id));
   assert.equal(binding('a-b'), 'GAME_A_B');
 });
 
-test('wrangler check reports a missing game', () => {
-  assert.equal(checkWrangler([{ slug: 'x', worker: 'x-site' }], toml).length, 3);
+test('the Wrangler config follows the games: a binding and two paths per routed one', () => {
+  const w = wranglerConfig([game('abc'), game('xyz', { soon: true, worker: undefined })]);
+  assert.deepEqual(w.services, [{ binding: 'GAME_ABC', service: 'abc-site' }]);
+  assert.deepEqual(w.assets.run_worker_first, ['/abc', '/abc/*']);
+  assert.equal(wranglerConfig([game('xyz', { soon: true })]).assets.run_worker_first, false);
 });
 
 test('the build ships no plain answer: no name, link, hint or letter list', () => {
-  assert.deepEqual(Object.keys(data).sort(), ['clues', 'lens', 'pool', 'rev', 'seals', 'tags']);
+  assert.deepEqual(Object.keys(data).sort(), ['clues', 'pool', 'rev', 'seals', 'tags']);
   assert.deepEqual(readdirSync(out).filter((f) => !f.startsWith('fonts')).sort(),
     ['.assetsignore', '_headers', 'build.json', 'index.html', 'lang.js', 'match.js', 'portal.css', 'portal.js', 'style.js', 'theme.js']);
   for (const f of readdirSync(out).filter((n) => /\.(html|js|css|json)$/.test(n))) {
@@ -96,7 +97,8 @@ test('the build ships no plain answer: no name, link, hint or letter list', () =
       assert.ok(!new RegExp(`\\b${g.name}\\b`, 'i').test(text), `${f} contains "${g.name}"`);
       assert.ok(!text.includes(`/${g.slug}/`), `${f} contains the link of ${g.slug}`);
       assert.ok(!text.includes(g.hint.en) && !text.includes(g.hint.zh), `${f} contains a hint`);
-      assert.ok(!text.includes(poolOf([g]).join('')), `${f} contains the letter list`);
+      // whole words only: the letters of a short answer ("ant") sit inside many ordinary words
+      assert.ok(!new RegExp(`\\b${poolOf([g]).join('')}\\b`).test(text), `${f} contains the letter list`);
     }
   }
   assert.ok(readFileSync(join(out, '_headers'), 'utf8').includes("default-src 'none'")); // no requests at all
@@ -278,13 +280,13 @@ test('with every style disabled the page falls back to the plain css', async () 
   assert.ok(!readdirSync(dir).includes('fonts'));
 });
 
-test('a disabled game ships nothing: no door, seal, letter, hint or length', async () => {
+test('a disabled game ships nothing: no door, seal, letter or hint', async () => {
   const hidden = { ...game('qwxyk'), enabled: false, blurb: { en: 'Hidden blurb.', zh: '隐藏。' }, hint: { en: 'Hidden hint.', zh: '隐藏提示。' } };
   const dir = tmp('game');
   const res = await build(dir, 'test', { ...config, games: [game('abc'), hidden], puzzle: { ...config.puzzle, decoys: '' } });
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.equal(html.match(/<li class="game"/g).length, 1);
-  assert.deepEqual(res.data.lens, [3]);
+  assert.equal(Object.keys(res.data.tags).length, 1);
   assert.deepEqual([...decode(res.data.pool)].sort(), ['a', 'b', 'c']);
   assert.equal(Object.keys(res.data.clues).length, 1);
   assert.ok(!html.includes('Hidden'));
@@ -296,10 +298,18 @@ test('a coming-soon game: a door like any other, but no link and no route', asyn
   const res = await build(dir, 'test', { ...cheap, games: [game('abc'), soon] });
   assert.equal((await open('abc', res.data.seals)).u, '/abc/');
   assert.deepEqual(Object.keys(await open('xyz', res.data.seals)).sort(), ['i', 'n']);
-  // view-source cannot tell which game is not ready: the cards differ by their id only
+  // view-source cannot tell which game is not ready: the cards differ by their ids only
   const cards = readFileSync(join(dir, 'index.html'), 'utf8').match(/<li class="game"[^]*?<\/li>/g);
-  assert.equal(new Set(cards.map((c) => c.replace(/data-id="\w+"/, ''))).size, 1);
-  assert.deepEqual(checkWrangler([soon], ''), []);
+  assert.equal(new Set(cards.map((c) => c.replace(/\b[0-9a-f]{8}\b/g, ''))).size, 1);
+  assert.deepEqual(wranglerConfig([soon]).services, []);
+});
+
+test('each card has its own hint table; the sky holds what the neediest one needs', async () => {
+  const res = await build(tmp('two'), 'test', { ...cheap, games: [game('abc'), game('abd')] });
+  const table = async (name) => tagSet(res.data.tags[(await open(name, res.data.seals)).i]);
+  assert.equal(await fitOf([...'abd'], await table('abc')), 2);
+  assert.equal(await fitOf([...'abd'], await table('abd')), 3);
+  assert.deepEqual(poolOf([game('aab'), game('abc')]).sort(), [...'aabc']);
 });
 
 test('decoys come from the config', async () => {

@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 header { position: relative; z-index: 12; display: flex; justify-content: flex-end; padding: 1.25rem 1.25rem 0; }
 .ctl { display: flex; gap: .5rem; align-items: center; }
 .langs { display: flex; gap: .25rem; padding: .2rem; border: var(--bw) solid var(--line); border-radius: var(--r-lang); background: var(--glass); }
-.langs button, .icon, #clear, #pause, #know {
+.langs button, .icon, .clear, #pause, #know {
   background: none; border: var(--bw) solid transparent; border-radius: var(--r-ctl); padding: .3rem .7rem; min-height: 2.75rem;
   color: var(--muted); transition: background .15s, color .15s, border-color .15s;
   text-transform: var(--tt); letter-spacing: var(--ls);
@@ -54,8 +54,8 @@ header { position: relative; z-index: 12; display: flex; justify-content: flex-e
 .icon { display: grid; place-items: center; width: 2.75rem; padding: 0; border-color: var(--line); background: var(--glass); }
 .icon svg { width: 1.25rem; height: 1.25rem; }
 .langs button[aria-pressed="true"] { background: var(--on); color: var(--on-fg); }
-.icon, #pause, #know, #clear { box-shadow: var(--sh-ctl); }
-.langs button:hover:not([aria-pressed="true"]), .icon:hover, #clear:hover, #pause:hover, #know:hover { color: var(--ink); border-color: var(--line-strong); }
+.icon, #pause, #know, .clear { box-shadow: var(--sh-ctl); }
+.langs button:hover:not([aria-pressed="true"]), .icon:hover, .clear:hover, #pause:hover, #know:hover { color: var(--ink); border-color: var(--line-strong); }
 main {
   flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 34rem; margin: 0 auto;
   padding: 0 1.25rem 7.5rem;
@@ -81,6 +81,23 @@ html[data-lang="zh"] h1 { letter-spacing: 0; line-height: 1.2; }
 .game { --accent: var(--blue); padding: .9rem 0; border-top: 1px solid var(--line); }
 .game p { margin: 0; }
 .game + .game { margin-top: 1.25rem; } /* a margin: styles may drop the border and padding */
+.game:not(.open) { cursor: pointer; }
+.guess { margin-top: .5rem; }
+.guess .fit { margin-top: .5rem; }
+.game .slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 2.6rem); flex: 0 1 auto; }
+.game:not(.picked) .slot { outline: 1.5px dashed color-mix(in srgb, var(--muted) 60%, transparent); outline-offset: -1.5px; }
+.game.picked .slots { outline: 2px solid var(--tile); outline-offset: 4px; border-radius: min(var(--r-slot), 1.5rem); }
+.game .slots:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+/* the picked row's copy floats over the page: it takes no room, so showing it moves nothing */
+#dock {
+  position: fixed; left: 0; right: 0; margin: 0 auto; z-index: 11; padding: .75rem; background: var(--surface);
+  width: min(40rem, calc(100% - 1.5rem)); bottom: calc(.75rem + env(safe-area-inset-bottom));
+}
+#bar:not([hidden]) ~ #dock { bottom: auto; top: calc(.75rem + env(safe-area-inset-top)); } /* shelf below */
+#dock .for {
+  margin: 0 0 .4rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: .85rem; color: var(--muted);
+}
 .game .soon {
   display: inline-block; margin-top: .6rem; padding: .45rem 1.1rem; font-weight: 700;
   border: 2px dashed currentColor; border-radius: var(--r-play);
@@ -107,14 +124,14 @@ html[data-lang="zh"] h1 { letter-spacing: 0; line-height: 1.2; }
 }
 .fit { margin: .6rem .25rem 0; font-size: .9rem; font-weight: 600; color: var(--ink); }
 .row { display: flex; gap: .75rem; align-items: center; }
-#slots { display: flex; gap: .35rem; flex: 1; min-width: 0; }
-#slots .slot {
+.slots { display: flex; gap: .35rem; flex: 1; min-width: 0; }
+.slots .slot {
   flex: 1 1 0; min-width: 0; max-width: 3.25rem; aspect-ratio: 1; display: grid; place-items: center;
   border: calc(var(--bw) * 1.5) dashed var(--line-strong); border-radius: var(--r-slot); background: none;
   font: 700 1.1rem var(--display); color: var(--ink);
 }
-#slots button.slot { border: calc(var(--bw) * 1.5) solid var(--tile); background: var(--tilebg); box-shadow: var(--sh-ctl); animation: pop .2s ease-out; }
-#shelf { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+.slots button.slot { border: calc(var(--bw) * 1.5) solid var(--tile); background: var(--tilebg); box-shadow: var(--sh-ctl); animation: pop .2s ease-out; }
+#shelf { display: flex; flex-wrap: wrap; gap: .35rem; }
 #shelf button {
   min-width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: .7rem;
   background: var(--surface); font: 700 1.1rem var(--display); color: var(--free);
@@ -173,11 +190,14 @@ html[data-lang="zh"] h1 { letter-spacing: 0; line-height: 1.2; }
   main { margin: 0 0 0 4rem; max-width: 31rem; padding: 0 0 2rem; }
   h1 { margin-top: 1.5rem; font-size: clamp(2.2rem, 3.4vw, 2.9rem); }
   .bar { position: static; width: auto; margin: 1.5rem 0 0; }
+  #dock { left: 4rem; right: auto; margin: 0; width: 31rem; bottom: 1rem; }
+  #dock:not([hidden]) ~ .tools { margin-bottom: 8rem; } /* scroll room: the tools stay reachable */
+  #bar:not([hidden]) ~ #dock { top: auto; bottom: 1rem; }
   .tools { order: 0; }
   #field { position: fixed; inset: 0 0 0 calc(4rem + 31rem + 2rem); margin: 0; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   #sky { display: none; }
-  .shake, .fresh .name, #slots button.slot, .pick { animation: none; }
+  .shake, .fresh .name, .slots button.slot, .pick { animation: none; }
   .play { transition: none; }
 }

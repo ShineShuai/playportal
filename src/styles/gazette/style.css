@@ -32,7 +32,7 @@ t='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency\
 ='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
   --ground: var(--grain), #15120c; --line-c: #ff6b5c;
 }
-.langs button, .icon, #clear, #pause, #know { font-size: .78rem; }
+.langs button, .icon, .clear, #pause, #know { font-size: .78rem; }
 .count { display: none; }
 #decor-head .dateline {
   display: flex; justify-content: space-between; align-items: center; gap: .5rem;
@@ -75,17 +75,17 @@ html[data-lang="en"] .lead::first-letter {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .fit { font-style: italic; }
-#slots { gap: 0; counter-reset: gz; }
-#slots .slot {
+.slots { gap: 0; counter-reset: gz; }
+.slots .slot {
   position: relative; counter-increment: gz; max-width: 3.4rem; margin-left: -2px;
   border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
   font: 800 1.35rem var(--serif); text-transform: uppercase;
 }
-#slots .slot:first-child { margin-left: 0; }
-#slots .slot::before {
+.slots .slot:first-child { margin-left: 0; }
+.slots .slot::before {
   content: counter(gz); position: absolute; top: 2px; left: 4px; font: 600 .55rem/1 var(--serif);
 }
-#slots button.slot { border: 2px solid var(--ink); background: var(--paper); box-shadow: none; }
+.slots button.slot { border: 2px solid var(--ink); background: var(--paper); box-shadow: none; }
 #shelf button { border-radius: 0; font-family: var(--serif); text-transform: uppercase; }
 #name { font-family: var(--serif); }
 #field {

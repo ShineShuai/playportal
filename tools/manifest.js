@@ -1,4 +1,4 @@
-// Reads and validates portal.config.json (and its consistency with wrangler.toml).
+// Reads and validates portal.config.json, and derives the Wrangler config from it.
 // Build and test only: the config never ships. Messages name slugs and fields, never letters.
 import { readFileSync } from 'node:fs';
 import { accepted } from './seal.js';
@@ -115,18 +115,24 @@ export function loadConfig(file = CONFIG) {
   return cfg;
 }
 
-/** Every routed game needs its service binding and both of its paths in run_worker_first. */
-export function checkWrangler(games, toml) {
-  const errors = [];
-  const blocks = toml.split('[[services]]').slice(1).map((b) => b.split(/\n\[/)[0]);
-  const first = /run_worker_first\s*=\s*\[([^\]]*)\]/.exec(toml)?.[1] ?? '';
-  for (const g of routed(games)) {
-    const ok = blocks.some(
-      (b) => b.includes(`binding = "${binding(g.slug)}"`) && b.includes(`service = "${g.worker}"`));
-    if (!ok) errors.push(`wrangler.toml: no [[services]] ${binding(g.slug)} -> ${g.worker}`);
-    for (const p of [`/${g.slug}`, `/${g.slug}/*`]) {
-      if (!first.includes(`"${p}"`)) errors.push(`wrangler.toml: run_worker_first lacks "${p}"`);
-    }
-  }
-  return errors;
+/**
+ * The Wrangler config, written as wrangler.json by the build: one service binding and two router
+ * paths per routed game, so a new game is a config entry only. The custom domain is attached once
+ * in the dashboard (Worker -> Settings -> Domains & Routes): no `routes`, no zone permission.
+ */
+export function wranglerConfig(games, out = 'dist') {
+  const live = routed(games);
+  return {
+    name: 'play-portal',
+    main: 'src/worker.js',
+    compatibility_date: '2026-10-01',
+    workers_dev: false,
+    preview_urls: false,
+    assets: {
+      directory: out,
+      binding: 'ASSETS',
+      run_worker_first: live.length ? live.flatMap((g) => [`/${g.slug}`, `/${g.slug}/*`]) : false,
+    },
+    services: live.map((g) => ({ binding: binding(g.slug), service: g.worker })),
+  };
 }
